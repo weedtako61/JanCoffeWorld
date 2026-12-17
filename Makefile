@@ -26,9 +26,7 @@ format:
 	$(COMPOSE) run --rm backend ruff format app tests
 
 seed:
-	@echo "Команда seed появится на этапе 1 (Backend)."
-	@exit 2
+	$(COMPOSE) run --rm backend python seed.py
 
 migrate:
-	@echo "Миграции Alembic появятся на этапе 1 (Backend)."
-	@exit 2
+	$(COMPOSE) run --rm backend alembic -c alembic.ini upgrade head

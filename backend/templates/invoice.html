@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<style>
+@page { size: A4; margin: 18mm; }
+body { font-family: "DejaVu Sans", sans-serif; color: #222; font-size: 11px; }
+h1 { font-size: 21px; margin-bottom: 5px; }
+.muted { color: #666; }
+table { width: 100%; border-collapse: collapse; margin-top: 18px; }
+th, td { border: 1px solid #bbb; padding: 7px; text-align: left; }
+th { background: #f2eee9; }
+.num { text-align: right; white-space: nowrap; }
+.total { margin-top: 18px; text-align: right; font-size: 14px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Счёт на оплату № {{ invoice_number }}</h1>
+<p class="muted">Поставщик: {{ seller_name or company_name }}<br>
+ИНН: {{ seller_inn or "указать в настройках" }}<br>
+Адрес: {{ seller_address or "указать в настройках" }}</p>
+<p><strong>Покупатель:</strong> {{ order.company_name or order.contact_name }}<br>
+ИНН: {{ order.company_inn or "—" }} · КПП: {{ order.company_kpp or "—" }}<br>
+Адрес: {{ order.company_legal_address or "—" }}</p>
+<table>
+<thead><tr><th>№</th><th>Артикул</th><th>Наименование</th><th>Кол-во</th><th class="num">Цена, ₽</th><th class="num">Сумма, ₽</th><th>НДС</th></tr></thead>
+<tbody>
+{% for line in lines %}
+<tr>
+<td>{{ loop.index }}</td><td>{{ line.sku }}</td><td>{{ line.name }}</td>
+<td>{{ line.quantity }}</td>
+<td class="num">{{ "%.2f"|format(line.price_kop / 100) }}</td>
+<td class="num">{{ "%.2f"|format(line.total_kop / 100) }}</td><td>{{ line.vat_rate }}%</td>
+</tr>
+{% endfor %}
+{% if order.delivery_cost_kop %}
+<tr>
+<td>{{ lines|length + 1 }}</td><td>—</td><td>Доставка</td>
+<td>1</td>
+<td class="num">{{ "%.2f"|format(order.delivery_cost_kop / 100) }}</td>
+<td class="num">{{ "%.2f"|format(order.delivery_cost_kop / 100) }}</td><td>—</td>
+</tr>
+{% endif %}
+</tbody></table>
+<p class="total">Итого: {{ "%.2f"|format(order.total_kop / 100) }} ₽</p>
+<p class="muted">Сформировано JanCoffeWorld. Реквизиты и налоговый режим должны быть проверены бухгалтером перед использованием.</p>
+</body>
+</html>

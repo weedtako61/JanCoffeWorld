@@ -4,13 +4,23 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       libcairo2 libffi8 libpango-1.0-0 libpangoft2-1.0-0 \
+       shared-mime-info fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY requirements.lock requirements-dev.lock ./
 RUN pip install --no-cache-dir -r requirements-dev.lock
 
 COPY app ./app
+COPY migrations ./migrations
+COPY templates ./templates
+COPY data ./data
 COPY tests ./tests
+COPY alembic.ini seed.py ./
 
 EXPOSE 8000
 
