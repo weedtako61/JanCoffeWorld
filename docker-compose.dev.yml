@@ -1,0 +1,83 @@
+name: jancoffeeworld-dev
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    init: true
+    env_file:
+      - ./.env
+    environment:
+      COMPANY_NAME: JanCoffeWorld
+      APP_ENV: development
+      TZ: Europe/Moscow
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./data:/data
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - app
+
+  storefront:
+    build:
+      context: ./storefront
+      dockerfile: Dockerfile.dev
+    init: true
+    environment:
+      COMPANY_NAME: JanCoffeWorld
+      BACKEND_URL: http://backend:8000
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./storefront:/app
+      - storefront_node_modules:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app
+
+  admin:
+    build:
+      context: ./admin
+      dockerfile: Dockerfile.dev
+    init: true
+    environment:
+      COMPANY_NAME: JanCoffeWorld
+      BACKEND_URL: http://backend:8000
+      PORT: "4173"
+    ports:
+      - "4173:4173"
+    volumes:
+      - ./admin:/app
+      - admin_node_modules:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app
+
+volumes:
+  storefront_node_modules:
+  admin_node_modules:
+
+networks:
+  app:
+    driver: bridge
