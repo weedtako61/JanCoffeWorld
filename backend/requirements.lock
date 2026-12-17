@@ -41,7 +41,7 @@ PyYAML==6.0.5
 SQLAlchemy==2.0.59
 starlette==1.10.0
 typing-extensions==4.16.0
-tinycss2==1.4.0
+tinycss2==1.5.0
 tinyhtml5==2.0.0
 typing-inspection==0.4.5
 tzlocal==5.3.1
