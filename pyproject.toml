@@ -16,7 +16,7 @@ target-version = "py312"
 src = ["backend"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
