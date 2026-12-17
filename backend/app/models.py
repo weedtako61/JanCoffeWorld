@@ -62,7 +62,7 @@ class CategoryAttribute(Base):
     label: Mapped[str] = mapped_column(String(160), nullable=False)
     type: Mapped[str] = mapped_column(String(20), nullable=False)
     unit: Mapped[str | None] = mapped_column(String(30))
-    options: Mapped[dict[str, Any] | list[Any] | None] = mapped_column(default=None)
+    options: Mapped[dict[str, Any] | list[Any] | None] = mapped_column(JSON, default=None)
     is_filterable: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
