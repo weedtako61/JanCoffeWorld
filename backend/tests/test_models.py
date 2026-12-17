@@ -7,7 +7,7 @@ def test_domain_metadata_contains_core_tables() -> None:
     expected = {
         "categories", "category_attributes", "products", "product_images",
         "bundle_items", "product_relations", "price_tiers", "users",
-        "company_profiles", "orders", "order_items", "order_status_history",
+        "company_profiles", "customer_addresses", "orders", "order_items", "order_status_history",
         "invoices", "stock_logs", "consents", "drink_recipes",
         "drink_recipe_items", "settings", "pages", "audit_logs",
         "refresh_tokens", "outbox", "login_attempts",

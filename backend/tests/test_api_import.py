@@ -18,5 +18,6 @@ def test_required_backend_routes_are_registered() -> None:
     assert "/api/catalog/products" in paths
     assert "/api/cart/recalculate" in paths
     assert "/api/orders" in paths
+    assert "/api/profile/addresses" in paths
     assert "/api/admin/orders" in paths
     assert "/api/integrations/payments/yookassa/webhook" in paths

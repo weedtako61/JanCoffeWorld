@@ -185,6 +185,26 @@ class CompanyProfile(Base):
     director: Mapped[str | None] = mapped_column(String(180))
 
 
+class CustomerAddress(Base, TimestampMixin):
+    __tablename__ = "customer_addresses"
+    __table_args__ = (
+        Index("ix_customer_addresses_user_default", "user_id", "is_default"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    label: Mapped[str] = mapped_column(String(80), default="Основной", nullable=False)
+    recipient_name: Mapped[str] = mapped_column(String(180), nullable=False)
+    phone: Mapped[str] = mapped_column(String(32), nullable=False)
+    city: Mapped[str] = mapped_column(String(180), nullable=False)
+    address: Mapped[str] = mapped_column(String(500), nullable=False)
+    postal_code: Mapped[str | None] = mapped_column(String(12))
+    comment: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
 class Order(Base, TimestampMixin):
     __tablename__ = "orders"
     __table_args__ = (Index("ix_orders_status_created", "status", "created_at"),)

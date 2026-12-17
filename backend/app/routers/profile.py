@@ -1,13 +1,14 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
 from app.dependencies import current_user
 from app.inn import validate_account, validate_bik, validate_inn
-from app.models import CompanyProfile, User
+from app.models import CompanyProfile, CustomerAddress, User
 
 
 router = APIRouter(prefix="/api/profile", tags=["Профиль покупателя"])
@@ -85,3 +86,144 @@ async def save_company_profile(
             setattr(profile, key, value)
     await session.commit()
     return {"saved": True, "inn": profile.inn, "name": profile.name}
+
+
+class CustomerAddressInput(BaseModel):
+    label: str = Field(default="Основной", min_length=1, max_length=80)
+    recipient_name: str = Field(min_length=1, max_length=180)
+    phone: str = Field(min_length=5, max_length=32)
+    city: str = Field(min_length=1, max_length=180)
+    address: str = Field(min_length=1, max_length=500)
+    postal_code: str | None = Field(default=None, max_length=12)
+    comment: str = Field(default="", max_length=1000)
+    is_default: bool = False
+
+
+class CustomerAddressPatch(BaseModel):
+    label: str | None = Field(default=None, min_length=1, max_length=80)
+    recipient_name: str | None = Field(default=None, min_length=1, max_length=180)
+    phone: str | None = Field(default=None, min_length=5, max_length=32)
+    city: str | None = Field(default=None, min_length=1, max_length=180)
+    address: str | None = Field(default=None, min_length=1, max_length=500)
+    postal_code: str | None = Field(default=None, max_length=12)
+    comment: str | None = Field(default=None, max_length=1000)
+    is_default: bool | None = None
+
+
+def _address_dict(item: CustomerAddress) -> dict[str, object]:
+    return {
+        "id": item.id,
+        "label": item.label,
+        "recipient_name": item.recipient_name,
+        "phone": item.phone,
+        "city": item.city,
+        "address": item.address,
+        "postal_code": item.postal_code,
+        "comment": item.comment,
+        "is_default": item.is_default,
+    }
+
+
+@router.get("/addresses")
+async def list_addresses(
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+) -> list[dict[str, object]]:
+    result = await session.execute(
+        select(CustomerAddress)
+        .where(CustomerAddress.user_id == user.id)
+        .order_by(CustomerAddress.is_default.desc(), CustomerAddress.updated_at.desc())
+    )
+    return [_address_dict(item) for item in result.scalars()]
+
+
+@router.post("/addresses", status_code=201)
+async def create_address(
+    payload: CustomerAddressInput,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict[str, object]:
+    count = await session.scalar(
+        select(func.count(CustomerAddress.id)).where(CustomerAddress.user_id == user.id)
+    )
+    make_default = payload.is_default or not count
+    if make_default:
+        await session.execute(
+            update(CustomerAddress)
+            .where(CustomerAddress.user_id == user.id)
+            .values(is_default=False)
+        )
+    address = CustomerAddress(
+        user_id=user.id,
+        **payload.model_dump(exclude={"is_default"}),
+        is_default=make_default,
+    )
+    session.add(address)
+    await session.commit()
+    await session.refresh(address)
+    return _address_dict(address)
+
+
+@router.patch("/addresses/{address_id}")
+async def update_address(
+    address_id: int,
+    payload: CustomerAddressPatch,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+) -> dict[str, object]:
+    address = await session.scalar(
+        select(CustomerAddress).where(
+            CustomerAddress.id == address_id,
+            CustomerAddress.user_id == user.id,
+        )
+    )
+    if address is None:
+        raise HTTPException(status_code=404, detail="Адрес не найден")
+    changes = payload.model_dump(exclude_unset=True)
+    if changes.get("is_default") is True:
+        await session.execute(
+            update(CustomerAddress)
+            .where(CustomerAddress.user_id == user.id)
+            .values(is_default=False)
+        )
+    required_fields = {"label", "recipient_name", "phone", "city", "address"}
+    for key, value in changes.items():
+        if key == "is_default":
+            continue
+        if key in required_fields and value is None:
+            raise HTTPException(status_code=422, detail=f"Поле {key} не может быть пустым")
+        setattr(address, key, value)
+    if "is_default" in changes:
+        address.is_default = bool(changes["is_default"])
+    await session.commit()
+    await session.refresh(address)
+    return _address_dict(address)
+
+
+@router.delete("/addresses/{address_id}", status_code=204)
+async def delete_address(
+    address_id: int,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+) -> None:
+    address = await session.scalar(
+        select(CustomerAddress).where(
+            CustomerAddress.id == address_id,
+            CustomerAddress.user_id == user.id,
+        )
+    )
+    if address is None:
+        raise HTTPException(status_code=404, detail="Адрес не найден")
+    was_default = address.is_default
+    await session.delete(address)
+    await session.flush()
+    if was_default:
+        replacement = await session.scalar(
+            select(CustomerAddress)
+            .where(CustomerAddress.user_id == user.id)
+            .order_by(CustomerAddress.updated_at.desc(), CustomerAddress.id.desc())
+            .limit(1)
+        )
+        if replacement is not None:
+            replacement.is_default = True
+    await session.commit()
