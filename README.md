@@ -100,6 +100,8 @@ Seed создаёт основные категории и подкатегор�
 - `POST /api/cart/recalculate` — пересчёт корзины на сервере.
 - `POST /api/orders` — оформление заказа.
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout` — аутентификация.
+- `GET/POST /api/profile/addresses`, `PATCH/DELETE /api/profile/addresses/{id}` — сохранённые адреса доставки покупателя.
+- `GET/PUT /api/profile/company` — сохранённые реквизиты компании.
 - `POST /api/calculator/cost` — себестоимость напитка.
 - `/api/admin` — операции менеджера и администратора.
 - `/api/integrations` — платёжные и транспортные адаптеры, DaData.
@@ -139,7 +141,7 @@ GitHub Actions запускает проверки для каждого push в
 2. Node: проверка bootstrap-кода storefront/admin.
 3. Docker Compose: проверка конфигурации.
 
-Последний подтверждённый успешный прогон: [GitHub Actions](https://github.com/weedtako61/JanCoffeWorld/actions/runs/50155583544).
+Последний подтверждённый успешный прогон: [GitHub Actions](https://github.com/weedtako61/JanCoffeWorld/actions/runs/50156057587).
 
 ## До реального запуска продаж
 
