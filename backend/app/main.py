@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-from typing import Any
 
 from fastapi import FastAPI
 
@@ -25,7 +24,7 @@ def root() -> dict[str, str]:
 
 
 @app.get("/health", tags=["system"])
-def health() -> dict[str, Any]:
+def health() -> dict[str, str]:
     return {
         "status": "ok",
         "service": COMPANY_NAME,
