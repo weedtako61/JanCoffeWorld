@@ -107,7 +107,7 @@ class Product(Base, TimestampMixin):
     height_mm: Mapped[int | None] = mapped_column(Integer)
     is_marked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     gtin: Mapped[str | None] = mapped_column(String(14))
-    attributes: Mapped[dict[str, Any]] = mapped_column(default=dict, nullable=False)
+    attributes: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     seo_title: Mapped[str | None] = mapped_column(String(255))
     seo_description: Mapped[str | None] = mapped_column(String(500))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -339,7 +339,7 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(120), nullable=False)
     entity_type: Mapped[str] = mapped_column(String(80), nullable=False)
     entity_id: Mapped[str] = mapped_column(String(80), nullable=False)
-    changes: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+    changes: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
@@ -363,7 +363,7 @@ class Outbox(Base):
     channel: Mapped[str] = mapped_column(String(20), nullable=False)
     recipient: Mapped[str] = mapped_column(String(255), nullable=False)
     subject: Mapped[str] = mapped_column(String(255), default="", nullable=False)
-    payload: Mapped[dict[str, Any]] = mapped_column(default=dict, nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
