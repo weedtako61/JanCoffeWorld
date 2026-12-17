@@ -14,9 +14,9 @@ def test_api_root_and_health_endpoints() -> None:
 
 
 def test_required_backend_routes_are_registered() -> None:
-    routes = {route.path for route in app.routes}
-    assert "/api/catalog/products" in routes
-    assert "/api/cart/recalculate" in routes
-    assert "/api/orders" in routes
-    assert "/api/admin/orders" in routes
-    assert "/api/integrations/payments/yookassa/webhook" in routes
+    paths = set(app.openapi()["paths"])
+    assert "/api/catalog/products" in paths
+    assert "/api/cart/recalculate" in paths
+    assert "/api/orders" in paths
+    assert "/api/admin/orders" in paths
+    assert "/api/integrations/payments/yookassa/webhook" in paths

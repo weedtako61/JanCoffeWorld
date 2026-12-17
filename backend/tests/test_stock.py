@@ -54,6 +54,7 @@ async def test_bundle_reservation_is_limited_by_components() -> None:
         with pytest.raises(StockUnavailableError):
             await reserve_product(session, bundle, Decimal("2"))
         await session.rollback()
+        await session.refresh(bundle)
 
         await consume_order_stock(
             session, 7, [(bundle, Decimal("2"))]
