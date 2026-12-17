@@ -7,6 +7,11 @@ from app.pricing import calculate_vat_included
 from app.search import build_fts_query, normalize_search_text
 from app.services.calculator import convert_consumption, packs_needed
 from app.services.orders import STATUS_TRANSITIONS, add_business_days
+from app.services.providers import (
+    ProviderError,
+    build_dellin_calculation_payload,
+    parse_dellin_calculation_response,
+)
 from datetime import datetime, timezone
 
 
@@ -53,3 +58,73 @@ def test_add_business_days_skips_weekend() -> None:
     start = datetime(2026, 12, 18, 10, tzinfo=timezone.utc)  # Friday
     assert add_business_days(start, 1).weekday() == 0
     assert add_business_days(start, 5).weekday() == 4
+
+
+def test_dellin_calculation_request_matches_documented_api_shape() -> None:
+    payload = build_dellin_calculation_payload(
+        {
+            "derival_address": "Москва, Москва, ул. Ленина, 5",
+            "arrival_address": "Тверская обл., Тверь, ул. Советская, 10",
+            "quantity": 2,
+            "length_m": "0.5",
+            "width_m": "0.4",
+            "height_m": "0.3",
+            "weight_kg": "50",
+            "max_package_weight_kg": "25",
+            "hazard_class": "0",
+        },
+        "test-app-key",
+    )
+
+    assert payload["appkey"] == "test-app-key"
+    assert payload["delivery"]["deliveryType"] == {"type": "auto"}
+    assert payload["delivery"]["derival"]["variant"] == "address"
+    assert payload["delivery"]["derival"]["address"]["search"].startswith("Москва")
+    assert payload["delivery"]["arrival"]["address"]["search"].startswith("Тверская")
+    assert payload["cargo"]["quantity"] == 2
+    assert payload["cargo"]["totalWeight"] == 50.0
+    assert payload["cargo"]["weight"] == 25.0
+    assert payload["cargo"]["totalVolume"] == 0.12
+
+
+def test_dellin_requires_piece_weight_for_multiple_packages() -> None:
+    with pytest.raises(ProviderError, match="max_package_weight_kg"):
+        build_dellin_calculation_payload(
+            {
+                "derival_address": "Москва, Москва, ул. Ленина, 5",
+                "arrival_address": "Тверь, Тверь, ул. Советская, 10",
+                "quantity": 2,
+                "length_m": "0.5",
+                "width_m": "0.4",
+                "height_m": "0.3",
+                "weight_kg": "50",
+            },
+            "test-app-key",
+        )
+
+
+def test_dellin_response_uses_total_price_in_kopecks() -> None:
+    quote = parse_dellin_calculation_response(
+        {
+            "metadata": {"status": 200},
+            "data": {
+                "price": "1680",
+                "deliveryTerm": 4,
+                "priceMinimal": "auto",
+            },
+        }
+    )
+
+    assert quote.status == "calculated"
+    assert quote.provider == "dellin"
+    assert quote.cost_kop == 168000
+    assert quote.details["delivery_term_days"] == 4
+
+
+def test_dellin_response_without_total_price_requires_manager() -> None:
+    quote = parse_dellin_calculation_response(
+        {"metadata": {"status": 200}, "data": {"information": ["Нужен менеджер"]}}
+    )
+
+    assert quote.status == "waiting_manager"
+    assert quote.cost_kop is None

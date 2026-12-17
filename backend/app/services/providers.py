@@ -125,26 +125,190 @@ class CdekProvider:
         )
 
 
+def build_dellin_calculation_payload(
+    shipment: dict[str, Any], appkey: str
+) -> dict[str, Any]:
+    required = (
+        "derival_address",
+        "arrival_address",
+        "weight_kg",
+        "length_m",
+        "width_m",
+        "height_m",
+    )
+    missing = [
+        field for field in required
+        if shipment.get(field) in (None, "")
+    ]
+    if missing:
+        raise ProviderError(
+            "Для расчёта Деловых Линий не заполнены поля: "
+            + ", ".join(missing)
+        )
+
+    try:
+        quantity = int(shipment.get("quantity", 1))
+        total_weight = Decimal(str(shipment["weight_kg"]))
+        length = Decimal(str(shipment["length_m"]))
+        width = Decimal(str(shipment["width_m"]))
+        height = Decimal(str(shipment["height_m"]))
+        total_volume = Decimal(
+            str(
+                shipment.get(
+                    "total_volume_m3",
+                    length * width * height * quantity,
+                )
+            )
+        )
+        delivery_type = str(shipment.get("delivery_type", "auto"))
+        hazard_class = Decimal(str(shipment.get("hazard_class", "0")))
+    except (TypeError, ValueError, ArithmeticError) as exc:
+        raise ProviderError(
+            "Некорректные вес, габариты или количество грузовых мест"
+        ) from exc
+
+    allowed_delivery_types = {"auto", "express", "letter", "avia", "small"}
+    if delivery_type not in allowed_delivery_types:
+        raise ProviderError("Неизвестный тип перевозки Деловых Линий")
+    if quantity < 1 or min(total_weight, length, width, height, total_volume) <= 0:
+        raise ProviderError(
+            "Вес, габариты, объём и количество грузовых мест должны быть положительными"
+        )
+    if hazard_class < 0:
+        raise ProviderError("Класс опасности не может быть отрицательным")
+
+    cargo: dict[str, Any] = {
+        "quantity": quantity,
+        "length": float(length),
+        "width": float(width),
+        "height": float(height),
+        "totalVolume": float(total_volume),
+        "totalWeight": float(total_weight),
+        "hazardClass": float(hazard_class),
+    }
+    max_piece_weight = shipment.get("max_package_weight_kg")
+    if quantity > 1:
+        if max_piece_weight in (None, ""):
+            raise ProviderError(
+                "Для нескольких грузовых мест укажите max_package_weight_kg"
+            )
+        piece_weight = Decimal(str(max_piece_weight))
+        if piece_weight <= 0 or piece_weight > total_weight:
+            raise ProviderError("Некорректный вес одного грузового места")
+        cargo["weight"] = float(piece_weight)
+    elif max_piece_weight not in (None, ""):
+        piece_weight = Decimal(str(max_piece_weight))
+        if piece_weight <= 0 or piece_weight > total_weight:
+            raise ProviderError("Некорректный вес одного грузового места")
+        cargo["weight"] = float(piece_weight)
+
+    derival_address = str(shipment["derival_address"]).strip()
+    arrival_address = str(shipment["arrival_address"]).strip()
+    if len(derival_address) < 2 or len(arrival_address) < 2:
+        raise ProviderError("Укажите полные адреса отправителя и получателя")
+
+    delivery: dict[str, Any] = {
+        "deliveryType": {"type": delivery_type},
+        "derival": {
+            "variant": "address",
+            "address": {"search": derival_address},
+        },
+        "arrival": {
+            "variant": "address",
+            "address": {"search": arrival_address},
+        },
+    }
+    if shipment.get("produce_date"):
+        delivery["derival"]["produceDate"] = str(shipment["produce_date"])
+    packages = shipment.get("packages")
+    if packages:
+        if not isinstance(packages, list):
+            raise ProviderError("packages должен быть списком упаковок")
+        for package in packages:
+            if not isinstance(package, dict) or not package.get("uid"):
+                raise ProviderError(
+                    "Каждая упаковка Деловых Линий должна содержать uid"
+                )
+            if package.get("count") is not None and int(package["count"]) < 1:
+                raise ProviderError("Количество упаковок должно быть положительным")
+        delivery["packages"] = packages
+
+    return {"appkey": appkey, "delivery": delivery, "cargo": cargo}
+
+
+def parse_dellin_calculation_response(
+    payload: dict[str, Any]
+) -> DeliveryQuote:
+    metadata = payload.get("metadata") or {}
+    if metadata and str(metadata.get("status", "200")) != "200":
+        raise ProviderError(
+            "Деловые Линии вернули ошибку расчёта: "
+            + str(metadata.get("errors") or metadata.get("status"))
+        )
+    data = payload.get("data") or {}
+    price = data.get("price")
+    if price in (None, ""):
+        return DeliveryQuote(
+            status="waiting_manager",
+            cost_kop=None,
+            provider="dellin",
+            details={
+                "message": (
+                    "Деловые Линии не рассчитали итоговую стоимость; "
+                    "требуется менеджер"
+                ),
+                "information": data.get("information", []),
+            },
+        )
+    try:
+        cost_kop = int(
+            (Decimal(str(price)) * Decimal("100")).quantize(Decimal("1"))
+        )
+    except Exception as exc:
+        raise ProviderError(
+            "Деловые Линии вернули некорректное значение data.price"
+        ) from exc
+    if cost_kop < 0:
+        raise ProviderError("Деловые Линии вернули отрицательную стоимость")
+    return DeliveryQuote(
+        status="calculated",
+        cost_kop=cost_kop,
+        provider="dellin",
+        details={
+            "delivery_term_days": data.get("deliveryTerm"),
+            "price_minimal": data.get("priceMinimal"),
+            "information": data.get("information", []),
+            "found_addresses": data.get("foundAddresses", []),
+        },
+    )
+
+
 class DellinProvider:
     async def calculate(self, shipment: dict[str, Any]) -> DeliveryQuote:
         if not settings.dellin_app_key:
             raise ProviderError("Деловые Линии не настроены: отсутствует APPKEY")
-        raise ProviderError(
-            "СВЕРИТЬ С ДОКУМЕНТАЦИЕЙ: расчёт Деловых Линий отключён до "
-            "проверки актуальной схемы API и справочников адресов. "
-            "Заказ переводится на ручной расчёт."
-        )
+        body = build_dellin_calculation_payload(shipment, settings.dellin_app_key)
+        async with httpx.AsyncClient(timeout=25) as client:
+            response = await client.post(
+                f"{settings.dellin_api_url.rstrip('/')}/v2/calculator.json",
+                json=body,
+            )
+            response.raise_for_status()
+            payload = response.json()
+        if not isinstance(payload, dict):
+            raise ProviderError("Деловые Линии вернули некорректный ответ")
+        return parse_dellin_calculation_response(payload)
 
     async def create_shipment(self, shipment: dict[str, Any]) -> dict[str, Any]:
         raise ProviderError(
-            "СВЕРИТЬ С ДОКУМЕНТАЦИЕЙ: создание заказа Деловых Линий "
-            "требует договора и проверки актуальной схемы API."
+            "СВЕРИТЬ С ДОКУМЕНТАЦИЕЙ: оформление отправления Деловых Линий "
+            "требует зарегистрированного контрагента и договорных реквизитов."
         )
 
     async def get_tracking(self, tracking_number: str) -> dict[str, Any]:
         raise ProviderError(
             "СВЕРИТЬ С ДОКУМЕНТАЦИЕЙ: получение статусов Деловых Линий "
-            "ещё не подключено."
+            "требует авторизации и настроенного контрагента."
         )
 
 
