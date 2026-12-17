@@ -45,7 +45,7 @@ async def company_suggest(
 async def calculate_delivery(
     provider: str,
     payload: dict[str, object],
-    _user: User = Depends(current_user),
+    _user: User = Depends(optional_user),
 ) -> dict[str, object]:
     implementations = {
         "manual": ManualProvider(),

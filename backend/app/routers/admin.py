@@ -389,8 +389,6 @@ async def download_order_invoice(
     session: AsyncSession = Depends(get_session),
     _user: User = Depends(require_roles("admin", "manager")),
 ):
-    from pathlib import Path
-
     from fastapi.responses import FileResponse
     from app.config import settings
     from app.models import Invoice

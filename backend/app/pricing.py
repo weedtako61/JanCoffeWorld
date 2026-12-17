@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from decimal import Decimal, ROUND_HALF_UP
 
-from app.models import Product
+from app.models import PriceTier, Product
 
 
 ZERO = Decimal("0")
@@ -27,12 +27,9 @@ def unit_price_kop(product: Product) -> int:
     return money_round(Decimal(product.price_kop) / pack_units)
 
 
-def price_for_quantity(product: Product, quantity: Decimal, tiers: list[object]) -> int:
-    applicable = [
-        tier for tier in tiers
-        if Decimal(getattr(tier, "min_qty")) <= quantity
-    ]
+def price_for_quantity(product: Product, quantity: Decimal, tiers: list[PriceTier]) -> int:
+    applicable = [tier for tier in tiers if Decimal(tier.min_qty) <= quantity]
     if not applicable:
         return product.price_kop
-    tier = max(applicable, key=lambda item: Decimal(getattr(item, "min_qty")))
-    return int(getattr(tier, "price_kop"))
+    tier = max(applicable, key=lambda item: Decimal(item.min_qty))
+    return int(tier.price_kop)

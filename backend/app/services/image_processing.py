@@ -3,7 +3,6 @@ from __future__ import annotations
 import io
 import uuid
 import warnings
-from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
