@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
@@ -54,13 +55,13 @@ export default async function CategoryPage({ params, searchParams }: { params: R
     }))
   };
   return <div className="page-wrap"><div className="container">
-    <div className="breadcrumbs"><a href="/">Главная</a><span>/</span><a href="/catalog">Каталог</a><span>/</span><span>{category.name}</span></div>
+    <div className="breadcrumbs"><Link href="/">Главная</Link><span>/</span><Link href="/catalog">Каталог</Link><span>/</span><span>{category.name}</span></div>
     <div className="page-heading"><div className="eyebrow">Каталог · категория</div><h1>{category.name}</h1>{category.description && <p className="lead">{category.description}</p>}</div>
     <div className="catalog-layout"><CatalogFilters action={'/catalog/' + slug} attributes={attributes ?? []} current={current} /><div>
       <div className="catalog-results-head"><span>{rows.length} товаров на странице</span><span>24 позиции на страницу</span></div>
       <div className="product-grid">{rows.map(product => <ProductCard key={product.id} product={product} />)}</div>
-      {!rows.length && <div className="empty-state"><h2>В этой категории пока нет товаров</h2><p>Посмотрите другие разделы каталога.</p><a className="button button--outline" href="/catalog">Все категории</a></div>}
-      <div className="pagination">{page > 1 && <a href={'/catalog/' + slug + '?' + new URLSearchParams({ ...current, page: String(page - 1) }).toString()}>← Назад</a>}<span>Страница {page}</span>{rows.length === 24 && <a href={'/catalog/' + slug + '?' + new URLSearchParams({ ...current, page: String(page + 1) }).toString()}>Дальше →</a>}</div>
+      {!rows.length && <div className="empty-state"><h2>В этой категории пока нет товаров</h2><p>Посмотрите другие разделы каталога.</p><a className="button button--outline" href="/catalog">Все категории</Link></div>}
+      <div className="pagination">{page > 1 && <Link href={'/catalog/' + slug + '?' + new URLSearchParams({ ...current, page: String(page - 1) }).toString()}>← Назад</Link>}<span>Страница {page}</span>{rows.length === 24 && <Link href={'/catalog/' + slug + '?' + new URLSearchParams({ ...current, page: String(page + 1) }).toString()}>Дальше →</Link>}</div>
     </div></div>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(listLd).replace(/</g, '\\u003c') }} />
   </div></div>;

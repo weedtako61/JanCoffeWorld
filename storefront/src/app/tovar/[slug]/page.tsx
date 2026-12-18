@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import BuyButton from '@/components/BuyButton';
 import ProductCard from '@/components/ProductCard';
+import ProductGallery from '@/components/ProductGallery';
 import { mediaUrl, serverGet } from '@/lib/api';
 import { availabilityLabel, formatPrice, formatUnitPrice, availableStock } from '@/lib/commerce';
 import type { CatalogProduct, Category, ProductDetails } from '@/lib/types';
@@ -69,9 +70,7 @@ export default async function ProductPage({ params }: { params: Params }) {
   return <div className="page-wrap"><div className="container">
     <div className="breadcrumbs"><Link href="/">Главная</Link><span>/</span><Link href="/catalog">Каталог</Link><span>/</span>{category && <><Link href={'/catalog/' + category.slug}>{category.name}</Link><span>/</span></>}<span>{product.name}</span></div>
     <div className="product-detail-layout">
-      <div className="product-gallery"><div className="product-gallery__main">{images[0] ? <img src={mediaUrl(images[0].file_path)} alt={images[0].alt || product.name} width="900" height="900" /> : <span className="image-placeholder">JC</span>}</div>
-        {images.length > 1 && <div className="product-gallery__thumbs">{images.slice(1).map((image, index) => <img key={index} src={mediaUrl(image.file_path)} alt={image.alt || product.name} width="100" height="100" loading="lazy" />)}</div>}
-      </div>
+      <ProductGallery images={images} productName={product.name} />
       <div className="product-detail-copy">
         <div className="eyebrow">{product.is_bundle ? 'Готовый комплект' : 'Товар каталога'} · {product.sku}</div><h1>{product.name}</h1><p className="lead">{product.short_description}</p>
         <div className="product-detail-price">{formatPrice(product.price_kop)}</div><div className="product-unit-price">Цена за единицу: {formatUnitPrice(product)}</div>

@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { browserRequest } from '@/lib/api';
+import DownloadInvoiceButton from '@/components/DownloadInvoiceButton';
 
-export default function OrderPayment({ orderId, paymentStatus, deliveryStatus, token }: { orderId: number; paymentStatus: string; deliveryStatus: string; token?: string }) {
+export default function OrderPayment({ orderId, orderNumber, orderStatus, paymentStatus, deliveryStatus, token }: { orderId: number; orderNumber: string; orderStatus: string; paymentStatus: string; deliveryStatus: string; token?: string }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -20,8 +21,10 @@ export default function OrderPayment({ orderId, paymentStatus, deliveryStatus, t
   }
 
   return <div className="order-actions">
-    {deliveryStatus === 'calculated' && paymentStatus === 'pending' && <button className="button button--primary button--large" onClick={() => void pay()} disabled={busy}>{busy ? 'Создаём платёж…' : 'Оплатить онлайн · карта или СБП'}</button>}
+    {orderStatus === 'awaiting_payment' && paymentStatus === 'pending' && deliveryStatus === 'calculated' && <button className="button button--primary button--large" onClick={() => void pay()} disabled={busy}>{busy ? 'Создаём платёж…' : 'Оплатить онлайн · карта или СБП'}</button>}
     {deliveryStatus !== 'calculated' && <p className="form-hint">Ссылка на оплату появится после подтверждения стоимости доставки менеджером.</p>}
+    {orderStatus === 'invoice_issued' && <p className="form-hint">Счёт для оплаты сформирован.</p>}
+    <DownloadInvoiceButton orderNumber={orderNumber} guestToken={token} />
     {message && <p className="form-message" role="alert">{message}</p>}
   </div>;
 }

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { serverGet } from '@/lib/api';
@@ -20,7 +21,7 @@ export default async function LegalPageView({ params }: { params: Params }) {
   const page = await loadPage(slug);
   if (!page) notFound();
   return <div className="page-wrap"><div className="container">
-    <div className="breadcrumbs"><a href="/">Главная</a><span>/</span><span>{page.title}</span></div>
+    <div className="breadcrumbs"><Link href="/">Главная</Link><span>/</span><span>{page.title}</span></div>
     <div className="page-heading"><div className="eyebrow">Информация для покупателей</div><h1>{page.title}</h1></div>
     <article className="legal-content" dangerouslySetInnerHTML={{ __html: page.content_html }} />
     <p className="legal-warning">Юридические тексты необходимо проверить и утвердить у продавца перед публикацией и началом продаж.</p>

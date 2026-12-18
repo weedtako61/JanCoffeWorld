@@ -3,16 +3,17 @@
 import { useState } from 'react';
 import { apiUrl } from '@/lib/api';
 
-export default function DownloadInvoiceButton({ orderNumber }: { orderNumber: string }) {
+export default function DownloadInvoiceButton({ orderNumber, guestToken }: { orderNumber: string; guestToken?: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   async function download() {
     setBusy(true); setMessage('');
     try {
       const token = localStorage.getItem('jcw_access_token') || '';
-      const response = await fetch(apiUrl('/api/orders/' + encodeURIComponent(orderNumber) + '/invoice'), {
-        headers: token ? { Authorization: 'Bearer ' + token } : {}, credentials: 'include'
-      });
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = 'Bearer ' + token;
+      if (guestToken) headers['X-Order-Access-Token'] = guestToken;
+      const response = await fetch(apiUrl('/api/orders/' + encodeURIComponent(orderNumber) + '/invoice'), { headers, credentials: 'include' });
       if (!response.ok) throw new Error('Счёт ещё не сформирован или недоступен.');
       const blobUrl = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');

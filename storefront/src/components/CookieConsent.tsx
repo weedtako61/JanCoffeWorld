@@ -1,8 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import Link from 'next/link';
 
 const KEY = 'jcw-cookie-consent-v1';
+const EVENT = 'jcw-cookie-choice';
+
+function subscribe(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener(EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener(EVENT, callback);
+  };
+}
+function getSnapshot() { return localStorage.getItem(KEY) || 'unanswered'; }
+function getServerSnapshot() { return 'unanswered'; }
 
 function enableMetrics() {
   const id = process.env.NEXT_PUBLIC_YANDEX_METRIKA_ID;
@@ -19,20 +32,17 @@ function enableMetrics() {
 }
 
 export default function CookieConsent() {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const value = localStorage.getItem(KEY);
-    setVisible(!value);
-    if (value === 'accepted') enableMetrics();
-  }, []);
+  const choice = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  useEffect(() => { if (choice === 'accepted') enableMetrics(); }, [choice]);
+  if (choice !== 'unanswered') return null;
+
   function choose(value: 'accepted' | 'necessary') {
     localStorage.setItem(KEY, value);
-    setVisible(false);
-    if (value === 'accepted') enableMetrics();
+    window.dispatchEvent(new Event(EVENT));
   }
-  if (!visible) return null;
+
   return <aside className="cookie-banner" aria-label="Настройки cookie">
-    <div><strong>Мы используем cookie</strong><p>Необходимые cookie обеспечивают работу сайта. Аналитика включается только после согласия. Подробнее — в <a href="/dokumenty/cookies">политике cookie</a>.</p></div>
+    <div><strong>Мы используем cookie</strong><p>Необходимые cookie обеспечивают работу сайта. Аналитика включается только после согласия. Подробнее — в <Link href="/dokumenty/cookies">политике cookie</Link>.</p></div>
     <div className="cookie-actions"><button className="button button--primary button--small" onClick={() => choose('accepted')}>Принять</button><button className="button button--quiet button--small" onClick={() => choose('necessary')}>Только необходимые</button></div>
   </aside>;
 }
