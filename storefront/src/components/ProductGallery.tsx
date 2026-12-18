@@ -1,3 +1,4 @@
+import Image from 'next/image';
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -19,18 +20,18 @@ export default function ProductGallery({ images, productName }: { images: Galler
   return <>
     <div className="product-gallery">
       <button className="product-gallery__main product-gallery__zoom" onClick={() => setZoomed(true)} aria-label="Увеличить фото товара">
-        <img src={mediaUrl(current.file_path)} alt={current.alt || productName} width="900" height="900" />
+        <Image src={mediaUrl(current.file_path)} alt={current.alt || productName} width={900} height={900} sizes="(max-width: 720px) 90vw, 50vw" priority />
         <span className="zoom-hint">Увеличить фото ↗</span>
       </button>
       {images.length > 1 && <div className="product-gallery__thumbs">
         {images.map((image, index) => <button type="button" className={index === active ? 'gallery-thumb is-active' : 'gallery-thumb'} key={image.file_path + index} onClick={() => setActive(index)} aria-label={'Фото ' + (index + 1)}>
-          <img src={mediaUrl(image.file_path)} alt={image.alt || productName} width="100" height="100" loading="lazy" />
+          <Image src={mediaUrl(image.file_path)} alt={image.alt || productName} width={100} height={100} sizes="100px" />
         </button>)}
       </div>}
     </div>
     {zoomed && <div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label="Увеличенное фото товара" onClick={() => setZoomed(false)}>
       <button type="button" className="gallery-lightbox__close" onClick={() => setZoomed(false)} aria-label="Закрыть">×</button>
-      <img src={mediaUrl(current.file_path)} alt={current.alt || productName} width="1400" height="1400" onClick={event => event.stopPropagation()} />
+      <Image src={mediaUrl(current.file_path)} alt={current.alt || productName} width={1400} height={1400} sizes="92vw" onClick={event => event.stopPropagation()} />
     </div>}
   </>;
 }

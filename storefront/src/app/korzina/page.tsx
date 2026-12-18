@@ -1,3 +1,4 @@
+import Image from 'next/image';
 'use client';
 
 import Link from 'next/link';
@@ -22,7 +23,7 @@ export default function CartPage() {
     <div className="cart-layout"><div className="cart-lines">{items.map(item => {
       const line = snapshot?.items.find(row => row.product_id === item.productId);
       return <article className="cart-line" key={item.productId}>
-        {item.product.main_image ? <img src={mediaUrl(item.product.main_image)} alt={item.product.name} width="100" height="100" /> : <div className="image-placeholder">JC</div>}
+        {item.product.main_image ? <Image src={mediaUrl(item.product.main_image)} alt={item.product.name} width={100} height={100} sizes="88px" /> : <div className="image-placeholder">JC</div>}
         <div><h3><Link href={'/tovar/' + item.product.slug}>{item.product.name}</Link></h3><small>{item.product.sku}</small>{line?.warning && <p className="cart-warning">{line.warning}</p>}<button className="remove-line" onClick={() => removeItem(item.productId)}>Удалить</button></div>
         <div className="cart-line__quantity"><input aria-label={'Количество ' + item.product.name} type="number" min="1" max="9999" value={item.quantity} onChange={event => setQuantity(item.productId, Number(event.target.value))} /></div>
         <div className="cart-line__price">{line ? formatPrice(line.line_total_kop) : 'Пересчёт…'}</div>

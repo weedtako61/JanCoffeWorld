@@ -1,3 +1,4 @@
+import Image from 'next/image';
 'use client';
 
 import Link from 'next/link';
@@ -18,7 +19,7 @@ export default function ProductCard({ product }: { product: CatalogProduct }) {
   }
   return <article className="product-card">
     <Link href={'/tovar/' + encodeURIComponent(product.slug)} className="product-card__image">
-      {product.main_image ? <img src={mediaUrl(product.main_image)} alt={product.image_alt || product.name} loading="lazy" width="560" height="440" /> : <span className="image-placeholder">JC</span>}
+      {product.main_image ? <Image src={mediaUrl(product.main_image)} alt={product.image_alt || product.name} width={560} height={440} sizes="(max-width: 720px) 50vw, (max-width: 1000px) 33vw, 25vw" /> : <span className="image-placeholder">JC</span>}
       {product.is_bundle && <span className="image-tag">Комплект</span>}{product.is_marked && <span className="marked-tag">Маркировка</span>}
     </Link>
     <div className="product-card__body">
