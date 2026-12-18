@@ -21,7 +21,7 @@ export default function OrderPayment({ orderId, orderNumber, orderStatus, paymen
   }
 
   return <div className="order-actions">
-    {orderStatus === 'awaiting_payment' && paymentStatus === 'pending' && deliveryStatus === 'calculated' && <button className="button button--primary button--large" onClick={() => void pay()} disabled={busy}>{busy ? 'Создаём платёж…' : 'Оплатить онлайн · карта или СБП'}</button>}
+    {orderStatus === 'awaiting_payment' && paymentStatus === 'pending' && deliveryStatus === 'calculated' && <button className="button button--primary button--large" onClick={() => void pay()} disabled={busy}>{busy ? 'Создаём платёж…' : 'Оплатить через СБП'}</button>}
     {deliveryStatus !== 'calculated' && <p className="form-hint">Ссылка на оплату появится после подтверждения стоимости доставки менеджером.</p>}
     {orderStatus === 'invoice_issued' && <p className="form-hint">Счёт для оплаты сформирован.</p>}
     <DownloadInvoiceButton orderNumber={orderNumber} guestToken={token} />

@@ -148,7 +148,7 @@ export default function CheckoutForm() {
     </section>
 
     <section className="checkout-section"><div className="section-kicker">04 · Оплата</div><h2>Как оплатите?</h2><div className="choice-row">
-      <label><input type="radio" checked={payment === 'online'} onChange={() => setPayment('online')} /> Онлайн — карта или СБП</label>
+      <label><input type="radio" checked={payment === 'online'} onChange={() => setPayment('online')} /> Онлайн — СБП</label>
       {kind === 'company' && <label><input type="radio" checked={payment === 'invoice'} onChange={() => setPayment('invoice')} /> По счёту</label>}
     </div></section>
 
