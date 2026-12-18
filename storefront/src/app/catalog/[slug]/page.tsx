@@ -60,7 +60,7 @@ export default async function CategoryPage({ params, searchParams }: { params: R
     <div className="catalog-layout"><CatalogFilters action={'/catalog/' + slug} attributes={attributes ?? []} current={current} /><div>
       <div className="catalog-results-head"><span>{rows.length} товаров на странице</span><span>24 позиции на страницу</span></div>
       <div className="product-grid">{rows.map(product => <ProductCard key={product.id} product={product} />)}</div>
-      {!rows.length && <div className="empty-state"><h2>В этой категории пока нет товаров</h2><p>Посмотрите другие разделы каталога.</p><a className="button button--outline" href="/catalog">Все категории</Link></div>}
+      {!rows.length && <div className="empty-state"><h2>В этой категории пока нет товаров</h2><p>Посмотрите другие разделы каталога.</p><Link className="button button--outline" href="/catalog">Все категории</Link></div>}
       <div className="pagination">{page > 1 && <Link href={'/catalog/' + slug + '?' + new URLSearchParams({ ...current, page: String(page - 1) }).toString()}>← Назад</Link>}<span>Страница {page}</span>{rows.length === 24 && <Link href={'/catalog/' + slug + '?' + new URLSearchParams({ ...current, page: String(page + 1) }).toString()}>Дальше →</Link>}</div>
     </div></div>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(listLd).replace(/</g, '\\u003c') }} />

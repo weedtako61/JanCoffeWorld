@@ -29,7 +29,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Para
     <div className="page-heading"><div className="eyebrow">Всё для вашей кофейни</div><h1>{q ? 'Результаты поиска' : 'Каталог товаров'}</h1><p className="lead">{q ? 'По запросу «' + q + '»' : 'Оборудование, ингредиенты и расходные материалы — от запуска точки до ежедневного снабжения.'}</p></div>
     <div className="catalog-results-head"><span>{rows.length} товаров на странице</span><span>Показываем по 24 позиции</span></div>
     <div className="product-grid">{rows.map(product => <ProductCard key={product.id} product={product} />)}</div>
-    {!rows.length && <div className="empty-state"><h2>Товары не найдены</h2><p>Измените запрос или откройте все категории каталога.</p><a className="button button--outline" href="/catalog">Сбросить поиск</Link></div>}
+    {!rows.length && <div className="empty-state"><h2>Товары не найдены</h2><p>Измените запрос или откройте все категории каталога.</p><Link className="button button--outline" href="/catalog">Сбросить поиск</Link></div>}
     <div className="pagination">{page > 1 && <Link href={'/catalog?' + new URLSearchParams({ q, page: String(page - 1), sort: String(search.sort || 'newest') }).toString()}>← Назад</Link>}<span>Страница {page}</span>{rows.length === 24 && <Link href={'/catalog?' + new URLSearchParams({ q, page: String(page + 1), sort: String(search.sort || 'newest') }).toString()}>Дальше →</Link>}</div>
   </div></div>;
 }
