@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -89,3 +89,42 @@ async def update_product_image(
             row.is_main = row.id == image.id
     await session.commit()
     return {"id": image.id, "is_main": image.is_main, "sort_order": image.sort_order}
+
+
+@router.delete("/{product_id}/images/{image_id}", status_code=204)
+async def delete_product_image(
+    product_id: int,
+    image_id: int,
+    session: AsyncSession = Depends(get_session),
+    _user: User = Depends(require_roles("admin", "manager")),
+) -> Response:
+    from pathlib import Path
+
+    image = await session.scalar(
+        select(ProductImage).where(
+            ProductImage.id == image_id,
+            ProductImage.product_id == product_id,
+        )
+    )
+    if image is None:
+        raise HTTPException(status_code=404, detail="Изображение не найдено")
+    was_main = image.is_main
+    root = Path(settings.media_dir).resolve()
+    path = (root / image.file_path).resolve()
+    if root not in path.parents:
+        raise HTTPException(status_code=400, detail="Недопустимый путь изображения")
+    await session.delete(image)
+    await session.flush()
+    if was_main:
+        replacement = await session.scalar(
+            select(ProductImage)
+            .where(ProductImage.product_id == product_id)
+            .order_by(ProductImage.sort_order, ProductImage.id)
+            .limit(1)
+        )
+        if replacement is not None:
+            replacement.is_main = True
+    await session.commit()
+    if path.is_file():
+        path.unlink(missing_ok=True)
+    return Response(status_code=204)
