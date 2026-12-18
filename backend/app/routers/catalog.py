@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,6 +37,8 @@ async def categories(
             "slug": row.slug,
             "parent_id": row.parent_id,
             "description": row.description,
+            "seo_title": row.seo_title,
+            "seo_description": row.seo_description,
         }
         for row in result.scalars()
     ]
@@ -68,6 +70,85 @@ async def category_attributes(
         }
         for item in result.scalars()
     ]
+
+
+@router.get("/product-cards")
+async def product_cards(
+    request: Request,
+    category: str | None = None,
+    q: str | None = Query(default=None, max_length=120),
+    in_stock: bool | None = None,
+    min_price_kop: int | None = Query(default=None, ge=0),
+    max_price_kop: int | None = Query(default=None, ge=0),
+    sort: str = Query(default="newest", pattern="^(newest|price_asc|price_desc|name)$"),
+    limit: int = Query(default=24, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    session: AsyncSession = Depends(get_session),
+) -> list[dict[str, Any]]:
+    statement = select(Product).where(Product.is_active.is_(True))
+    if category:
+        statement = statement.join(Category, Category.id == Product.category_id).where(
+            Category.slug == category, Category.is_active.is_(True)
+        )
+    if in_stock is True:
+        statement = statement.where(Product.stock_quantity > Product.reserved_quantity)
+    elif in_stock is False:
+        statement = statement.where(Product.stock_quantity <= Product.reserved_quantity)
+    if min_price_kop is not None:
+        statement = statement.where(Product.price_kop >= min_price_kop)
+    if max_price_kop is not None:
+        statement = statement.where(Product.price_kop <= max_price_kop)
+    if q:
+        pattern = f"%{q.replace('%', '').replace('_', '')}%"
+        statement = statement.where(
+            Product.name.ilike(pattern)
+            | Product.short_description.ilike(pattern)
+            | Product.sku.ilike(pattern)
+        )
+    for key, value in request.query_params.items():
+        if key.startswith("attr_") and value:
+            statement = statement.where(Product.attributes[key[5:]].as_string() == value)
+    ordering = {
+        "newest": Product.created_at.desc(),
+        "price_asc": Product.price_kop.asc(),
+        "price_desc": Product.price_kop.desc(),
+        "name": Product.name.asc(),
+    }[sort]
+    result = await session.execute(statement.order_by(ordering).limit(limit).offset(offset))
+    rows = list(result.scalars())
+    if not rows:
+        return []
+    ids = [row.id for row in rows]
+    image_result = await session.execute(
+        select(ProductImage)
+        .where(ProductImage.product_id.in_(ids))
+        .order_by(ProductImage.is_main.desc(), ProductImage.sort_order, ProductImage.id)
+    )
+    tier_result = await session.execute(
+        select(PriceTier)
+        .where(PriceTier.product_id.in_(ids))
+        .order_by(PriceTier.min_qty)
+    )
+    images: dict[int, ProductImage] = {}
+    tiers: dict[int, list[PriceTier]] = {product_id: [] for product_id in ids}
+    for image in image_result.scalars():
+        images.setdefault(image.product_id, image)
+    for tier in tier_result.scalars():
+        tiers.setdefault(tier.product_id, []).append(tier)
+    response: list[dict[str, Any]] = []
+    for product in rows:
+        payload = ProductOut.model_validate(product).model_dump(mode="json")
+        image = images.get(product.id)
+        payload.update({
+            "main_image": image.file_path if image else None,
+            "image_alt": image.alt if image else product.name,
+            "price_tiers": [
+                {"min_qty": tier.min_qty, "price_kop": tier.price_kop}
+                for tier in tiers.get(product.id, [])
+            ],
+        })
+        response.append(payload)
+    return response
 
 
 @router.get("/products", response_model=list[ProductOut])

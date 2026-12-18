@@ -76,8 +76,9 @@ jobs:
       - name: Check storefront
         working-directory: storefront
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run lint
+          npm run typecheck
           npm run build
           npm test
 

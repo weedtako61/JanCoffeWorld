@@ -35,6 +35,7 @@ class ProductOut(ORMModel):
     name: str
     slug: str
     short_description: str
+    description_html: str = ""
     price_kop: int
     vat_rate: str
     base_unit: str
@@ -43,9 +44,12 @@ class ProductOut(ORMModel):
     reserved_quantity: Decimal
     availability: str
     lead_time_text: str | None
+    is_service: bool = False
     is_bundle: bool
     is_marked: bool
     attributes: dict[str, Any]
+    seo_title: str | None = None
+    seo_description: str | None = None
     is_demo: bool
 
 
