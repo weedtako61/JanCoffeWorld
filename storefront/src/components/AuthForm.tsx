@@ -7,7 +7,7 @@ import { browserRequest } from '@/lib/api';
 
 interface AuthResponse { access_token: string; user: { email: string; name: string; role: string } }
 
-export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
+export default function AuthForm({ mode, claimOrder, guestToken }: { mode: 'login' | 'register'; claimOrder?: string; guestToken?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,9 +20,13 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setLoading(true); setMessage('');
     try {
-      const result = await browserRequest<AuthResponse>('/api/auth/' + mode, {
+      const endpoint = register && claimOrder && guestToken ? '/api/auth/claim-order' : '/api/auth/' + mode;
+      const payload = register && claimOrder && guestToken
+        ? { order_number: claimOrder, guest_token: guestToken, email, name, password }
+        : register ? { email, password, name, phone } : { email, password };
+      const result = await browserRequest<AuthResponse>(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(register ? { email, password, name, phone } : { email, password })
+        body: JSON.stringify(payload)
       });
       localStorage.setItem('jcw_access_token', result.access_token);
       router.push('/cabinet'); router.refresh();

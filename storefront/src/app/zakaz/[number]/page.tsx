@@ -30,7 +30,7 @@ export default async function OrderPage({ params, searchParams }: { params: Para
       <div className="order-totals"><div className="summary-row"><span>Товары</span><strong>{formatPrice(order.subtotal_kop)}</strong></div><div className="summary-row"><span>НДС в составе цены</span><strong>{formatPrice(order.vat_total_kop)}</strong></div><div className="summary-row"><strong>Итого без доставки</strong><strong>{formatPrice(order.total_kop)}</strong></div></div>
       <OrderPayment orderId={order.id} orderNumber={order.order_number} orderStatus={order.status} paymentStatus={order.payment_status} deliveryStatus={order.delivery_cost_status} token={token} />
       <p className="form-hint">Сохраните ссылку из письма для просмотра заказа. Не передавайте токен доступа третьим лицам.</p>
-      <p className="muted">Чтобы повторять покупки и хранить документы, <Link href="/register">создайте пароль</Link> или <Link href="/login">войдите</Link>.</p>
+      <p className="muted">Чтобы повторять покупки и хранить документы, <Link href={'/register?order=' + encodeURIComponent(order.order_number) + '&token=' + encodeURIComponent(token)}>создайте пароль</Link> или <Link href="/login">войдите</Link>.</p>
     </div>
   </div></div>;
 }
