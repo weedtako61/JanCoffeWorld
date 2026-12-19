@@ -13,7 +13,7 @@ Backend и основа монорепозитория интернет-мага
 |---|---|
 | 0. Каркас монорепозитория | Выполнен |
 | 1. Backend API и доменная модель | Реализована базовая версия, CI проходит |
-| 2. Админка React + Vite | Реализована; проверяется в CI текущего коммита |
+| 2. Админка React + Vite | Реализована; CI пройден |
 | 3. Витрина Next.js | Реализована; storefront CI проходит |
 | 4. Production-развёртывание и запуск | Следующий этап |
 
@@ -142,7 +142,7 @@ GitHub Actions запускает проверки для каждого push в
 3. Admin SPA: TypeScript lint/typecheck, Vite production build и Node.js smoke tests.
 4. Docker Compose: проверка конфигурации.
 
-История запусков и результат последней проверки: [GitHub Actions](https://github.com/weedtako61/JanCoffeWorld/actions).
+Последний подтверждённый успешный прогон всего репозитория: [GitHub Actions · run 50456310051](https://github.com/weedtako61/JanCoffeWorld/actions/runs/50456310051).
 
 ## До реального запуска продаж
 
