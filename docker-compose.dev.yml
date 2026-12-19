@@ -62,6 +62,7 @@ services:
       COMPANY_NAME: JanCoffeWorld
       BACKEND_URL: http://backend:8000
       PORT: "4173"
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
     ports:
       - "4173:4173"
     volumes:

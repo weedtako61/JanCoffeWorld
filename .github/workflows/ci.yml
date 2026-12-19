@@ -58,7 +58,7 @@ jobs:
         run: pytest
 
   node:
-    name: Node bootstrap checks
+    name: Storefront and admin checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -85,7 +85,7 @@ jobs:
       - name: Check admin
         working-directory: admin
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run lint
           npm run build
           npm test

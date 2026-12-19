@@ -80,7 +80,16 @@ async def update_product_image(
     if "alt" in payload:
         image.alt = str(payload["alt"])[:255]
     if "sort_order" in payload:
-        image.sort_order = max(0, int(payload["sort_order"]))
+        images = list((await session.execute(
+            select(ProductImage)
+            .where(ProductImage.product_id == product_id)
+            .order_by(ProductImage.sort_order, ProductImage.id)
+        )).scalars())
+        images = [row for row in images if row.id != image.id]
+        target = max(0, min(int(payload["sort_order"]), len(images)))
+        images.insert(target, image)
+        for index, row in enumerate(images):
+            row.sort_order = index
     if payload.get("is_main") is True:
         result = await session.execute(
             select(ProductImage).where(ProductImage.product_id == product_id)

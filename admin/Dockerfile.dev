@@ -4,12 +4,13 @@ ENV NODE_ENV=development
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm install --no-audit --no-fund
 
-COPY server.mjs ./
+COPY . .
+RUN chown -R node:node /app
 
 USER node
 
 EXPOSE 4173
 
-CMD ["npm", "run", "dev"]
+CMD ["sh", "-c", "npm install --no-audit --no-fund && npm run dev"]

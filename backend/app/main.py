@@ -15,7 +15,7 @@ from app.config import settings
 from app.database import engine, get_session
 from app.rate_limit import RateLimitMiddleware
 from app.routers import (
-    admin, auth, calculator, cart, catalog, health, images,
+    admin, admin_workspace, auth, calculator, cart, catalog, health, images,
     integrations, orders, pages, profile,
 )
 from app.tasks import start_scheduler, stop_scheduler
@@ -87,6 +87,7 @@ app.include_router(catalog.router)
 app.include_router(cart.router)
 app.include_router(health.router)
 app.include_router(orders.router)
+app.include_router(admin_workspace.router)
 app.include_router(admin.router)
 app.include_router(calculator.router)
 app.include_router(pages.router)

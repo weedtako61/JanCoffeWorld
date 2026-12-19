@@ -56,6 +56,8 @@ class ProductCreateRequest(BaseModel):
     attributes: dict[str, Any] = Field(default_factory=dict)
     is_active: bool = True
     is_demo: bool = False
+    seo_title: str | None = None
+    seo_description: str | None = None
 
 
 @router.get("/orders")
@@ -207,7 +209,7 @@ async def update_product(
         "price_kop", "purchase_price_kop", "vat_rate", "base_unit",
         "units_per_pack", "low_stock_threshold", "availability",
         "lead_time_text", "weight_g", "length_mm", "width_mm", "height_mm",
-        "is_marked", "gtin", "attributes", "is_active",
+        "is_marked", "gtin", "attributes", "is_active", "is_service", "is_bundle", "is_demo", "seo_title", "seo_description",
     }
     unknown = set(payload) - allowed
     if unknown:
